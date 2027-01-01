@@ -21,11 +21,17 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy application source code
 COPY . .
 
-# Ensure storage directories exist
-RUN mkdir -p data/uploads data/processed data/vectorstore
+# Ensure storage directories exist and run as non-root user
+RUN useradd --create-home --shell /bin/bash appuser && \
+    mkdir -p data/uploads data/processed data/vectorstore && \
+    chown -R appuser:appuser /app
+USER appuser
 
 # Expose Hugging Face Space port
 EXPOSE 7860
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD curl -fsS http://127.0.0.1:7860/ || exit 1
 
 # Run Gradio application
 CMD ["python", "app.py"]
